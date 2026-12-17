@@ -260,7 +260,8 @@ const SECS = [
   { k: 'toolbox', t: '工具箱', h: 288, items: [['ruler', '直尺'], ['protractor', '量角器'], ['setsquare', '三角板'], ['compass', '圓規'], ['calc', '計算機'], ['scicalc', '科學計算機'], ['unit', '單位換算'], ['math', '數學公式'], ['timer', '沙漏計時器'], ['score', '記分板'], ['stopwatch', '碼表'], ['draw', '抽籤'], ['teampost', '分割畫布'], ['scroll', '卷軸畫布'], ['transparent', '透明畫布'], ['spotlight', '聚光燈'], ['spinner', '轉盤'], ['browser', '瀏覽器'], ['aiquiz', 'AI Quiz'], ['ailesson', 'AI Lessons']] },
 ];
 const TOOL = {};
-SECS.forEach(s => s.items.forEach(([id, label], i) => { TOOL[id] = { id, label, sec: s, col: i % 5, row: Math.floor(i / 5) }; }));
+let toolIdx = 0;
+SECS.forEach(s => s.items.forEach(([id, label], i) => { TOOL[id] = { id, label, sec: s, col: i % 5, row: Math.floor(i / 5), idx: toolIdx++ }; }));
 const HAS_SUB = new Set(['geo2d']);
 // 開啟後畫面（Figma 擷取）。kind：obj＝白板上的物件、win＝浮動工具視窗、modal＝壓黑對話框
 const OPEN = {
@@ -291,6 +292,7 @@ OPEN.youtube = { kind: 'scene', img: 'tool-link.webp', w: 1920, h: 960, src: '�
 const MAX = 4;
 function ic(id, size) {
   const t = TOOL[id], k = size / 48;
+  if (size === 40) return `<span class="ic" style="width:40px;height:40px;background-image:url(assets/bar40.png);background-size:1480px 40px;background-position:${-t.idx * 40}px 0"></span>`;
   return `<span class="ic" style="width:${size}px;height:${size}px;background-image:url(assets/${t.sec.k}.png);background-size:${392 * k}px ${t.sec.h * k}px;background-position:${-(t.col * 80 + 12) * k}px ${-(t.row * 72 + 12) * k}px"></span>`;
 }
 
