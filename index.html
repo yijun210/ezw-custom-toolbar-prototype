@@ -1,0 +1,663 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EZW6 自訂工具列 情境原型｜UI Flow v2.9 × GUI</title>
+<meta name="claude:search" content="可點擊的電子白板主工具列原型。畫面底部有一條可自訂的工具列，點更多按鈕會展開分三區的工具選單，可進入編輯對話框勾選最多四個工具放上工具列，也能拖曳把手移動工具列。右側列出測試任務，另有流程規則頁標出哪些行為照規格、哪些是推定待確認。">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Roboto:wght@400;500&display=swap">
+<style>
+  :root {
+    --ezw-primary: #4a6ee4;
+    --ezw-text-default: #595959;
+    --ezw-bg-control: #fff;
+    --ezw-bg-canvas: #d9d9d9;
+    --ezw-bg-subtle: #f1f1f1;
+    --ezw-separator: #d8d8d8;
+    --ezw-border-input: #6a6a6a;
+    --ezw-status-error: #c90101;
+    --ezw-scrim: rgba(0, 0, 0, .5);
+    --ezw-selected-tint: rgba(74, 110, 228, .15);
+  }
+  * { box-sizing: border-box; }
+  /* ── 外殼（不是產品介面）：版型同 EZW AI Agent 原型，淺色 ── */
+  body { margin: 0; --page: #eceef2; --panel: #fff; --raise: #f3f4f7; --ink: #1f2328; --ink-soft: #6b7280; --rule: #e2e5ea; --accent: #4a6ee4; --done: #1f9d63;
+    background: var(--page); color: var(--ink); font-family: "Noto Sans TC", "PingFang TC", sans-serif; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  [hidden] { display: none !important; }
+  .wrap { max-width: 1760px; margin: 0 auto; padding: 20px 16px 40px; display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; }
+  @media (max-width: 1000px) { .wrap { grid-template-columns: minmax(0, 1fr); } }
+  .pagehead { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 8px 16px; }
+  .pagehead h1 { margin: 0; font-size: 1.4rem; font-weight: 500; }
+  .pagehead p { margin: 4px 0 0; color: var(--ink-soft); font-size: .88rem; line-height: 1.55; max-width: 80ch; }
+  .tools { display: flex; gap: 8px; }
+  .tools > button { font-size: .82rem; border: 1px solid var(--rule); background: var(--panel); border-radius: 999px; padding: 6px 14px; }
+  .tools > button:hover { border-color: var(--accent); }
+  .tabs { display: flex; gap: 4px; background: rgba(0, 0, 0, .06); border-radius: 999px; padding: 3px; }
+  .tabs button { border: 0; background: transparent; color: var(--ink-soft); border-radius: 999px; padding: 6px 16px; font-size: .82rem; white-space: nowrap; }
+  .tabs button[aria-pressed="true"] { background: var(--panel); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .15); }
+  .vtag { display: inline-block; margin-left: 4px; padding: 0 5px; border-radius: 4px; background: rgba(74, 110, 228, .14); color: var(--accent); font: 500 .66rem/1.5 Roboto, sans-serif; vertical-align: 1px; }
+
+  .viewport { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 12px; box-shadow: 0 6px 24px rgba(20, 30, 60, .14); background: var(--ezw-bg-canvas); }
+  .scaler { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: center; }
+  body.focus .pagehead, body.focus .side { display: none; }
+  body.focus .wrap { display: block; padding: 0; max-width: none; }
+  body.focus .viewport { position: fixed; inset: 0; border-radius: 0; aspect-ratio: auto; background: #000; }
+
+  .side { background: var(--panel); border: 1px solid var(--rule); border-radius: 12px; display: flex; flex-direction: column; max-height: calc(100vh - 40px); position: sticky; top: 20px; }
+  .side .sh { padding: 14px 16px 10px; border-bottom: 1px solid var(--rule); display: grid; gap: 8px; }
+  .side .sh b { font-size: .95rem; font-weight: 500; }
+  .side .sh small { font-size: .76rem; color: var(--ink-soft); line-height: 1.5; }
+  .rst { justify-self: start; font-size: .78rem; border: 1px solid var(--rule); background: transparent; border-radius: 999px; padding: 5px 12px; }
+  .rst:hover { border-color: var(--accent); }
+  .list { overflow-y: auto; padding: 8px; scrollbar-width: thin; }
+  .ps { padding: 6px 8px 12px; border-bottom: 1px solid var(--rule); }
+  .ps:last-child { border-bottom: 0; }
+  .ps h4 { margin: 6px 0 8px; font-size: .8rem; font-weight: 500; }
+  .ps .grp { margin: 10px 0 6px; font-size: .72rem; color: var(--ink-soft); }
+  .ps .grp:first-child { margin-top: 2px; }
+  .tasks { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tk { display: inline-block; text-align: left; font-size: .76rem; line-height: 1.35; border: 1px solid var(--rule); background: transparent; border-radius: 999px; padding: 5px 12px; }
+  button.tk:hover { border-color: var(--accent); }
+  .tk .no { margin-right: 6px; color: var(--ink-soft); font: .7rem Roboto, sans-serif; }
+  .tk.on .no { color: var(--accent); }
+  .tk.done { color: var(--ink-soft); }
+  .tk.done::before { content: "✓ "; color: var(--done); }
+  .tk.on { flex-basis: 100%; border-color: var(--accent); background: rgba(74, 110, 228, .06); border-radius: 10px; padding: 10px 12px; display: grid; gap: 6px; }
+  .tk.on b { font-size: .84rem; font-weight: 500; }
+  .tk ol { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: .78rem; line-height: 1.45; color: #3d434c; }
+  .tk .recap { font-size: .76rem; line-height: 1.55; background: rgba(31, 157, 99, .1); border-radius: 8px; padding: 6px 8px; }
+  .tk.on.done::before { content: none; }
+  .tk.on.done .recap::before { content: "✓ 已完成　"; color: var(--done); }
+  .now { display: grid; gap: 3px; font-size: .78rem; }
+  .now .k { color: var(--ink-soft); display: inline-block; width: 60px; }
+  .adv summary { cursor: pointer; padding: 10px 8px; font-size: .78rem; color: var(--ink-soft); }
+  .adv summary:hover { color: var(--accent); }
+  .sim { display: grid; gap: 8px; font-size: .78rem; }
+  .sim label { display: flex; gap: 8px; align-items: center; cursor: pointer; }
+  .sim input[type="checkbox"] { margin: 0; accent-color: var(--accent); }
+  .sim select { flex: 1; min-width: 0; padding: 4px 8px; border: 1px solid var(--rule); border-radius: 8px; background: var(--raise); color: var(--ink); font: inherit; }
+  .sim .row { display: flex; gap: 8px; align-items: center; }
+  .sim .row > span { width: 72px; color: var(--ink-soft); flex: none; }
+  .open-btn { justify-self: start; font-size: .78rem; border: 1px solid var(--accent); background: rgba(74, 110, 228, .08); color: var(--accent); border-radius: 999px; padding: 5px 12px; }
+  .open-btn:hover { background: rgba(74, 110, 228, .16); }
+  .log { margin: 0; padding: 0; list-style: none; display: grid; gap: 3px; color: var(--ink-soft); font-size: .76rem; }
+  .log li:first-child { color: var(--ink); }
+  .ps .note { margin: 0; font-size: .74rem; color: var(--ink-soft); line-height: 1.55; }
+
+  /* 流程規則分頁 */
+  #rulesView { display: none; grid-column: 1 / -1; }
+  .wrap.rules #rulesView { display: block; }
+  .wrap.rules .viewport, .wrap.rules .side, .wrap.rules #fsBtn, .wrap.rules .howto { display: none; }
+  .wrap:not(.rules) .rintro { display: none; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 14px; font-size: .8rem; color: var(--ink-soft); }
+  .rtool { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 16px; }
+  .steps-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+  .steps-nav button { display: flex; align-items: center; gap: 6px; border: 1px solid var(--rule); background: var(--panel); border-radius: 999px; padding: 5px 12px; font-size: .8rem; }
+  .steps-nav button:hover { border-color: var(--accent); }
+  .steps-nav .n { color: var(--accent); font: 500 .74rem Roboto, sans-serif; }
+  .steps-nav .c { color: var(--ink-soft); font-size: .72rem; }
+  .steps-nav .p { padding: 0 6px; border-radius: 999px; background: rgba(214, 138, 20, .14); color: #a86a08; font-size: .68rem; }
+  .steps-nav .arr { color: #b6bbc4; font-size: .8rem; }
+  .rsecs { display: grid; gap: 14px; }
+  .rsec { background: var(--panel); border: 1px solid var(--rule); border-radius: 12px; padding: 14px 18px; scroll-margin-top: 16px; }
+  .rsec h3 { margin: 0 0 8px; font-size: .95rem; font-weight: 500; }
+  .rsec h3 .n { color: var(--accent); font: 500 .8rem Roboto, sans-serif; margin-right: 8px; }
+  .rrow { display: grid; grid-template-columns: 64px 220px minmax(0, 1fr); gap: 12px; padding: 8px 0; border-top: 1px solid var(--rule); font-size: .82rem; line-height: 1.55; align-items: start; }
+  .rrow b { font-weight: 500; }
+  .rrow span.d { color: #3d434c; }
+  @media (max-width: 760px) { .rrow { grid-template-columns: 64px minmax(0, 1fr); } .rrow span.d { grid-column: 2; } }
+  .ev { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: .68rem; white-space: nowrap; margin-right: 4px; }
+  .ev-rule { background: rgba(74, 110, 228, .12); color: #3554c4; }
+  .ev-done { background: rgba(31, 157, 99, .12); color: #157a4b; }
+  .ev-guess { background: rgba(214, 138, 20, .14); color: #a86a08; }
+  .ev-open { background: rgba(201, 1, 1, .1); color: #b00000; }
+  .wrap.only-pending .rrow:not(.pending) { display: none; }
+  .wrap.only-pending .rsec:not(.has-pending) { display: none; }
+
+  /* ── 產品畫面（1920×1080，數值照 Figma） ── */
+  .stage { position: absolute; inset: 0; background: var(--ezw-bg-canvas); font-family: "Noto Sans TC", Roboto, sans-serif; color: var(--ezw-text-default); overflow: hidden; user-select: none; -webkit-user-select: none; }
+  .stage .bars { position: absolute; left: 0; top: 975px; width: 1918px; height: 100px; pointer-events: none; }
+  .stage .catcher { position: absolute; inset: 0; }
+  .stage .scrim { position: absolute; inset: 0; background: var(--ezw-scrim); }
+  .ic { display: block; background-repeat: no-repeat; mix-blend-mode: multiply; flex: none; }
+
+  .mb { position: absolute; height: 80px; padding: 0 12px; display: flex; align-items: center; gap: 8px; background: var(--ezw-bg-control); border-radius: 9999px; box-shadow: 0 5px 10px rgba(0, 0, 0, .1); }
+  .mb .sep { width: 1px; height: 50px; background: var(--ezw-separator); flex: none; }
+  .mb .drag { width: 40px; height: 40px; border-radius: 50%; display: grid; place-content: center; gap: 5px; cursor: grab; touch-action: none; flex: none; }
+  .mb .drag i { display: block; width: 18px; height: 2.4px; border-radius: 2px; background: var(--ezw-text-default); }
+  .mb .drag:hover { background: var(--ezw-bg-subtle); }
+  .mb.dragging .drag { cursor: grabbing; background: var(--ezw-bg-subtle); }
+  .mb .fixed { width: 248px; height: 80px; background: url(assets/fixed.png) center / 248px 80px no-repeat; flex: none; }
+  .mb .cus { display: flex; gap: 4px; flex: none; }
+  .mb .cus.zone { background: var(--ezw-bg-subtle); border-radius: 9999px; padding: 2px 4px; margin: 0 -4px; }
+  .mb .slot { width: 60px; height: 60px; border-radius: 50%; border: 0; padding: 0; background: transparent; display: grid; place-items: center; }
+  .mb .cus:not(.zone) .slot:hover { background: var(--ezw-bg-subtle); }
+  .mb .slot.on { background: var(--ezw-primary); box-shadow: 0 5px 10px rgba(0, 0, 0, .1); }
+  .mb .slot.on .ic, .mcell.on .ic { filter: invert(1) brightness(1.7); mix-blend-mode: screen; }
+  .mb .cus.zone .slot { cursor: default; }
+  .mb .empty { width: 37px; height: 37px; border: 2px dashed var(--ezw-border-input); border-radius: 8px; opacity: .8; }
+  .mb .more { width: 60px; height: 60px; border-radius: 50%; border: 0; padding: 0; background: var(--ezw-bg-control); display: grid; place-content: center; gap: 5px; flex: none; }
+  .mb .more i { display: block; width: 5px; height: 5px; border-radius: 50%; background: var(--ezw-text-default); }
+  .mb .more:hover { background: var(--ezw-bg-subtle); }
+  .mb .more.on { background: var(--ezw-primary); box-shadow: 0 5px 10px rgba(0, 0, 0, .1); }
+  .mb .more.on i { background: #fff; }
+  .mb .more:disabled { cursor: default; }
+
+  .menu { position: absolute; width: 440px; padding: 24px; display: flex; flex-direction: column; gap: 16px; background: var(--ezw-bg-control); border-radius: 16px; box-shadow: 0 3px 12px rgba(0, 0, 0, .1); }
+  .menu .ebtn { align-self: center; height: 56px; padding: 0 24px; border: 2px solid var(--ezw-primary); border-radius: 9999px; background: #fff; color: var(--ezw-primary); font-size: 24px; line-height: 1; }
+  .menu .ebtn:hover { background: rgba(74, 110, 228, .08); }
+  .menu .line, .dlg .line { height: 1px; background: var(--ezw-separator); }
+  .menu h5, .dlg h5 { margin: 0; font-size: 16px; line-height: 19px; font-weight: 400; }
+  .menu .sec { display: grid; gap: 4px; }
+  .menu .grid { display: flex; flex-wrap: wrap; gap: 0 8px; }
+  .mcell { width: 72px; height: 72px; border: 0; padding: 0; border-radius: 50%; background: transparent; display: grid; place-items: center; }
+  .mcell:hover { background: var(--ezw-bg-subtle); }
+  .mcell.on { background: var(--ezw-primary); box-shadow: 0 6px 12px rgba(0, 0, 0, .1); }
+  .third { position: absolute; width: 388px; height: 545px; background: url(assets/shapes.png) center / 388px 545px no-repeat; border: 0; padding: 0; border-radius: 28px; }
+
+  .dlg { position: absolute; left: 496px; top: 144px; width: 928px; background: var(--ezw-bg-control); border-radius: 16px; box-shadow: 0 8px 16px rgba(0, 0, 0, .28); }
+  .dlg .hd { height: 104px; display: grid; place-items: center; font-size: 24px; }
+  .dlg .ct { padding: 8px 40px; display: flex; flex-direction: column; align-items: center; gap: 24px; }
+  .dlg .sub { font-size: 16px; line-height: 19px; }
+  .dlg .sub.err { color: var(--ezw-status-error); }
+  .dlg .lst { width: 768px; display: flex; flex-direction: column; gap: 24px; }
+  .dlg .sec { display: grid; gap: 12px; }
+  .dlg .grid { display: flex; flex-wrap: wrap; gap: 24px 32px; }
+  .tb { position: relative; width: 48px; height: 48px; border: 0; padding: 0; background: transparent; border-radius: 4px; }
+  .tb:hover { background: var(--ezw-bg-subtle); }
+  .tb.on { background: var(--ezw-selected-tint); box-shadow: inset 0 0 0 2px var(--ezw-primary); }
+  .tb.on::after { content: ""; position: absolute; right: 1px; top: 1px; width: 14px; height: 14px; border-radius: 50%; background: var(--ezw-primary) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3.6 7.2l2.3 2.3 4.5-4.8' fill='none' stroke='%23fff' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 14px no-repeat; box-shadow: 0 0 0 1px #fff; }
+  .tb.dim { opacity: .3; }
+  .tb.dim:hover { background: transparent; }
+  .dlg .ft { padding: 32px 0; display: flex; justify-content: center; gap: 32px; }
+  .dlg .ft button { min-width: 120px; height: 56px; padding: 0 24px; border-radius: 9999px; font-size: 24px; line-height: 1; }
+  .dlg .ft .sec2 { border: 2px solid var(--ezw-primary); background: #fff; color: var(--ezw-primary); }
+  .dlg .ft .pri { border: 0; background: var(--ezw-primary); color: #fff; }
+  .dlg .ft .sec2:hover { background: rgba(74, 110, 228, .08); }
+  .dlg .ft .pri:hover { background: #3f60d0; }
+  @keyframes pop { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  .anim { animation: pop .16s ease-out; }
+  @keyframes shake { 20%, 60% { transform: translateX(-4px); } 40%, 80% { transform: translateX(4px); } }
+  .dlg .sub.bump { animation: shake .28s; }
+  @media (prefers-reduced-motion: reduce) { .anim, .dlg .sub.bump { animation: none; } }
+
+  .obj { position: absolute; display: block; pointer-events: none; }
+  .obj img { display: block; }
+  .twin { position: absolute; }
+  .scene { position: absolute; left: 0; top: 0; width: 1920px; height: 960px; padding: 0; border: 0; background: none; cursor: default; }
+  .scene img { display: block; }
+  .todo { position: absolute; left: 660px; top: 330px; width: 600px; padding: 40px; border-radius: 16px; background: #fff; box-shadow: 0 3px 12px rgba(0,0,0,.1); text-align: center; color: #595959; font: 20px/1.6 Roboto, "Noto Sans TC", sans-serif; }
+  .todo b { display: block; margin-bottom: 8px; font-size: 28px; font-weight: 500; }
+  .todo button { margin-top: 24px; padding: 12px 40px; border: 1px solid #4a6ee4; border-radius: 9999px; background: #fff; color: #4a6ee4; font: inherit; cursor: pointer; }
+  .shut { position: absolute; padding: 6px 14px; border: 0; border-radius: 9999px; background: rgba(0,0,0,.6); color: #fff; font: 16px/1.4 "Noto Sans TC", sans-serif; cursor: pointer; }
+  .twin img { display: block; }
+  .hot-x, .hot-b { position: absolute; border: 0; padding: 0; background: transparent; border-radius: 9999px; }
+  .hot-x:hover, .hot-b:hover { background: rgba(74, 110, 228, .08); }
+  .toast { position: absolute; left: 50%; top: 84px; transform: translateX(-50%); padding: 14px 28px; border-radius: 9999px; background: rgba(40, 40, 40, .92); color: #fff; font-size: 22px; opacity: 0; transition: opacity .2s; pointer-events: none; white-space: nowrap; }
+  .toast.on { opacity: 1; }
+  .hint { position: absolute; left: 50%; top: 24px; transform: translateX(-50%); padding: 10px 22px; border-radius: 9999px; background: #1f9d63; color: #fff; font-size: 20px; opacity: 0; transition: opacity .2s; pointer-events: none; white-space: nowrap; }
+  .hint.on { opacity: 1; }
+  body.hot .stage [data-a]:not(.catcher):not(.scrim) { outline: 3px dashed #e4572e; outline-offset: 2px; }
+</style>
+</head>
+<body>
+
+<div class="wrap" id="wrap">
+  <div class="pagehead">
+    <div>
+      <h1>EZW6 自訂工具列 情境原型</h1>
+      <p class="howto">① 選右側「測試任務」照步驟點畫面，完成會自動打勾。② 想試還沒定案的規則或重設位置，展開「進階」。對應 UI Flow <span class="vtag">v2.9</span> [2.5]–[2.5.5]。</p>
+      <p class="rintro">照流程順序排。「推定」和「待決定」要在 Handoff 前拍板，切「只看待拍板」就是那份清單。</p>
+    </div>
+    <div class="tools"><div class="tabs" id="vt"><button type="button" data-view="proto" aria-pressed="true">原型</button><button type="button" data-view="rules" aria-pressed="false">流程規則</button></div><button type="button" id="fsBtn">全螢幕</button></div>
+  </div>
+
+  <main class="viewport">
+    <div class="scaler" id="scaler">
+      <div class="stage" id="stage"></div>
+    </div>
+  </main>
+
+  <section id="rulesView">
+    <p class="legend"><span><span class="ev ev-rule">UI Flow</span>照規格</span><span><span class="ev ev-done">已定案</span>討論後定下</span><span><span class="ev ev-guess">推定</span>UI Flow 沒寫，待確認</span><span><span class="ev ev-open">待決定</span>需拍板</span></p>
+    <div class="rtool"><nav class="steps-nav" id="rsteps"></nav><div class="tabs" id="rfilter"><button type="button" data-f="all" aria-pressed="true">全部</button><button type="button" data-f="pending" aria-pressed="false">只看待拍板</button></div></div>
+    <div class="rsecs" id="rules"></div>
+  </section>
+
+  <aside class="side" aria-label="原型控制">
+    <div class="sh"><b>原型控制</b><small>白板主畫面，只有中間的主工具列能操作；左右兩條工具列是 Figma 截圖。</small><button type="button" class="rst" id="resetBtn">重設全部</button></div>
+    <div class="list">
+      <div class="ps"><h4>測試任務</h4><div id="tasks"></div></div>
+      <div class="ps"><h4>目前狀態</h4><div class="now" id="now"></div></div>
+      <details class="adv">
+        <summary>進階：自己切換情境</summary>
+        <div class="ps sim">
+          <button class="open-btn" id="relaunchBtn">重新進入 App（位置回預設）</button>
+          <label><input type="checkbox" id="dimFull" checked> 選滿 4 個時，其餘項目變淡</label>
+          <div class="row"><span>儲存後位置</span><select id="savePos"><option value="reset">回到預設位置</option><option value="keep">留在原位</option></select></div>
+          <label><input type="checkbox" id="hotToggle"> 標出可以點的地方</label>
+        </div>
+        <div class="ps"><h4>操作紀錄</h4><ul class="log" id="log"></ul></div>
+        <div class="ps"><p class="note">樣式照 EZW6 GUI Design「+ 客製化Tool bar」頁，icon 為 Figma 匯出圖，尺寸以 Figma 為準。</p></div>
+      </details>
+    </div>
+  </aside>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const pad = n => String(n).padStart(2, '0');
+
+// ── 工具清單（順序＝Figma 更多選單的排列，icon 取自同一張圖） ──
+const SECS = [
+  { k: 'insert', t: '插入物件', h: 144, items: [['text', '文字框'], ['memo', '便利貼'], ['geo2d', '圖形'], ['sticker', '貼圖'], ['obj3d', '3D 物件'], ['template', '樣板'], ['revealer', '遮幕']] },
+  { k: 'import', t: '匯入檔案', h: 144, items: [['doccam', '實物投影機'], ['image', '圖片'], ['document', '文件'], ['ezw', 'EZWrite 檔'], ['video', '影片'], ['sound', '音訊'], ['h5p', 'H5P'], ['link', '連結'], ['youtube', 'YouTube'], ['gdrive', 'Google Drive']] },
+  { k: 'toolbox', t: '工具箱', h: 288, items: [['ruler', '直尺'], ['protractor', '量角器'], ['setsquare', '三角板'], ['compass', '圓規'], ['calc', '計算機'], ['scicalc', '科學計算機'], ['unit', '單位換算'], ['math', '數學公式'], ['timer', '沙漏計時器'], ['score', '記分板'], ['stopwatch', '碼表'], ['draw', '抽籤'], ['teampost', '分割畫布'], ['scroll', '卷軸畫布'], ['transparent', '透明畫布'], ['spotlight', '聚光燈'], ['spinner', '轉盤'], ['browser', '瀏覽器'], ['aiquiz', 'AI Quiz'], ['ailesson', 'AI Lessons']] },
+];
+const TOOL = {};
+SECS.forEach(s => s.items.forEach(([id, label], i) => { TOOL[id] = { id, label, sec: s, col: i % 5, row: Math.floor(i / 5) }; }));
+const HAS_SUB = new Set(['geo2d']);
+// 開啟後畫面（Figma 擷取）。kind：obj＝白板上的物件、win＝浮動工具視窗、modal＝壓黑對話框
+const OPEN = {
+  text: { kind: 'obj', img: 'tool-text.webp', x: 483, y: 380, w: 954, h: 204, src: '基本功能-1 › [7.1] 文字框選單 - 編輯狀態' },
+  memo: { kind: 'obj', img: 'tool-memo.webp', x: 488, y: 330, w: 944, h: 316, src: '基本功能-2 › [14.1.1] 編輯便利貼' },
+  geo2d: { kind: 'obj', img: 'tool-geo2d.webp', x: 741, y: 270, w: 439, h: 479, src: '基本功能-2 › [14.2] 新增 2D 圖形（選取框為原型重畫）' },
+  template: { kind: 'modal', img: 'tool-template.webp', x: 240, y: 148, w: 1440, h: 784, src: '基本功能-2 › [14.2.1] 樣板清單',
+    hot: [['hot-b', 537, 654, 167, 56, 'tplCancel', '取消'], ['hot-b', 736, 654, 167, 56, 'tplOk', '確認']] },
+  timer: { kind: 'win', img: 'tool-timer.webp', x: 626, y: 200, w: 668, h: 620, src: '❖ Component › tool dialog / countdown-mainpage',
+    hot: [['hot-x', 592, 22, 46, 46, 'winClose', '關閉'], ['hot-b', 250, 517, 167, 56, 'winStart', 'Start']] },
+  score: { kind: 'win', img: 'tool-score.webp', x: 626, y: 210, w: 668, h: 602, src: '❖ Component › tool dialog / scoreboard-main',
+    hot: [['hot-x', 592, 22, 46, 46, 'winClose', '關閉'], ['hot-b', 250, 499, 167, 56, 'winStart', 'Start']] },
+};
+[
+  ['revealer', '協作/互動工具-2 › [7. Revealer 模式]'], ['image', '基本功能-1 › [8.3] 匯入圖片（舊選單已抹除）'], ['document', '基本功能-1 › [8.7] 匯入文件'],
+  ['video', '基本功能-1 › [8.23.1] 匯入影片（舊選單已抹除）'], ['sound', '基本功能-1 › [8.24.1] 匯入音訊（舊選單已抹除）'], ['h5p', '基本功能-1 › [8.28.2] 開啟 H5P 視窗'],
+  ['link', '基本功能-1 › [8.26.1] 匯入連結'], ['gdrive', '基本功能-1 › [8.27.1] Google Drive 檔案總管（標為 Android 版）'], ['doccam', '基本功能-1 › [8.12] 相機浮動視窗'],
+  ['ruler', '協作/互動工具-1 › [15.1.2] 直尺（含規格標註）'], ['protractor', '協作/互動工具-2 › [15.2.1] 量角器'], ['setsquare', '協作/互動工具-1 › [15.5.1] 三角板（含規格標註）'],
+  ['compass', '協作/互動工具-1 › [15.3.1] 圓規（含標註）'], ['math', '協作/互動工具-2 › [1-1] 手寫辨識 數學公式'], ['scroll', '協作/互動工具-2 › [16.9.1] 卷軸畫布（含標註）'],
+  ['transparent', '協作/互動工具-2 › [16.10.1] 透明畫布（含標註）'], ['spotlight', '協作/互動工具-2 › 2_Spotlight 工具列（含說明文字）'], ['aiquiz', 'AI Function › [25.1.0] AI-Quiz 分割畫面（舊選單已抹除）'],
+].forEach(([id, src]) => { OPEN[id] = { kind: 'scene', img: `tool-${id}.webp`, w: 1920, h: 960, src }; });
+OPEN.youtube = { kind: 'scene', img: 'tool-link.webp', w: 1920, h: 960, src: '基本功能-1 › [8.26.1] 匯入連結（與連結共用，推定）' };
+[
+  ['calc', 358, 583, 'calculator'], ['unit', 1100, 865, 'unit converter'], ['stopwatch', 668, 661, 'stopwatch'], ['draw', 668, 694, 'draw'],
+  ['teampost', 668, 597, 'team post'], ['spinner', 820, 865, 'spinner'], ['browser', 948, 625, 'browser'], ['ailesson', 1112, 767, 'AI-lesson'],
+].forEach(([id, w, h, v]) => { OPEN[id] = { kind: 'win', img: `tool-${id}.webp`, w, h, x: Math.round((1920 - w) / 2), y: Math.max(16, Math.round((960 - h) / 2)), src: `❖ Component › tool dialog / ${v}`, shut: true }; });
+['sticker', 'obj3d', 'ezw', 'scicalc'].forEach(id => { OPEN[id] = { kind: 'todo', src: 'Figma 找不到這個工具開啟後的畫面' }; });
+const MAX = 4;
+function ic(id, size) {
+  const t = TOOL[id], k = size / 48;
+  return `<span class="ic" style="width:${size}px;height:${size}px;background-image:url(assets/${t.sec.k}.png);background-size:${392 * k}px ${t.sec.h * k}px;background-position:${-(t.col * 80 + 12) * k}px ${-(t.row * 72 + 12) * k}px"></span>`;
+}
+
+// ── 流程規則 ──
+const RULES = [
+  { t: '預設工具列', r: [
+    ['rule', '固定三個基本工具', '選取／筆／橡皮擦固定不能換，另外最多四個位置可自行設定。[2.5]'],
+    ['rule', '預設沒有自訂工具', '第一次使用時工具列只有把手、三個基本工具與「更多」。[2.5]'],
+    ['rule', '預設位置', '顯示在螢幕中下方、左右置中。[2.5]'],
+    ['done', '按鈕尺寸與間距', '把手 40（兩橫線）、基本工具 80、自訂工具 60、更多 60（直排三點）；按鈕間距 4、區塊間距 8、左右內距 12，把手右側有分隔線。2026-12-16 定案。'],
+  ] },
+  { t: '更多選單', r: [
+    ['rule', '分三區列出', '插入物件、匯入檔案、工具箱；文字框放在插入物件。[2.5.1]'],
+    ['rule', '關閉方式', '點「更多」或選單以外的地方關閉。[2.5.1]'],
+    ['rule', '點項目', '執行對應動作並關閉選單；有下一層選單的項目除外。[2.5.1]'],
+    ['rule', '已放上工具列的不重複', '已放到自訂工具列的項目從更多選單移除。預設工具列是空的，所以一開始才會全列。[2.5.5]，2026-12-17 確認。'],
+    ['done', '選單版面', '寬 440、每列 5 個、每格 72；對齊「更多」按鈕置中，底邊離工具列 16。'],
+    ['guess', '整區被拿光', '某一區的項目全部放上工具列時，原型把該區標題與分隔線一起隱藏。UI Flow 沒寫。'],
+    ['open', '清單項目與 UI Flow 有出入', 'GUI 工具箱 20 項、UI Flow 21 項（多「My Script」等）；匯入檔案的項目名稱也不完全對得上。要跟 Gracie 對一次清單。'],
+  ] },
+  { t: '第三層選單', r: [
+    ['rule', '圖形有下一層', '點「圖形」在選單左側展開圖形選單，更多選單不關。[2.5.2]'],
+    ['done', '被點選的項目', '用 icon-btn 選中態（藍底白 icon），72×72。2026-12-16 定案。'],
+    ['guess', '選了形狀之後', '原型：兩層選單一起關閉，圖形放到白板上並呈選取狀態。UI Flow 沒畫選完之後。'],
+    ['guess', '圖形放上工具列後', '原型：點工具列上的圖形，直接在按鈕上方開圖形選單。UI Flow 沒寫。'],
+  ] },
+  { t: '編輯自訂工具列', r: [
+    ['rule', '進入編輯', '從更多選單的「編輯自訂工具列」進入。彈窗呈現、背景壓黑，工具列不被壓黑。[2.5.3]'],
+    ['rule', '工具列是純預覽', '編輯中工具列即時反映勾選結果，但不能操作。[2.5.3]'],
+    ['rule', '勾選與取消', '點一下選取、再點一下取消；依點選順序加到工具列，取消後其他項目自動往前填空位。[2.5.3]'],
+    ['rule', '取消按鈕', '不儲存變動，關閉視窗回主畫面。[2.5.3]'],
+    ['rule', '最多 4 個', '點第 5 個出現紅色提示，該次點選無效。[2.5.4]'],
+    ['done', '編輯中寬度固定', '進入編輯就展開成 4 格（675 寬）並顯示空位，編輯過程不變寬變窄。2026-12-17 定案。'],
+    ['guess', '選滿時其餘變淡', 'GUI 在選滿 4 個時把其他項目降到 30% 透明；UI Flow 只寫點第 5 個才提示。「進階」可以關掉比較。'],
+    ['guess', '副標與紅字文案', 'GUI 常駐顯示「最多選取 4 個工具・已選 n/4」，超過時改成紅字「已達上限 4/4，取消一項才能再選」；UI Flow 的紅字是「最多選取4個工具」。'],
+    ['guess', '點壓黑的地方', '原型：不關閉對話框，只能按取消或儲存。UI Flow 沒寫。'],
+    ['done', '對話框副標位置', '副標放在 dialog 外殼的標題區，緊接大標下方 10，離內容 16（外殼加了可開關的副標欄位）。2026-12-17 定案。'],
+  ] },
+  { t: '編輯完成與寬度', r: [
+    ['rule', '儲存後寬度', '維持原本的模式，工具列依工具數量自動調整寬度。[2.5.5]'],
+    ['done', '各數量的寬度', '0 個 406、1 個 483、2 個 547、3 個 611、4 個 675；有自訂工具時多一條分隔線。'],
+    ['open', '「回復至初始位置」', 'UI Flow 寫儲存後「回復至初始位置」，沒說是預設位置還是編輯前的位置。原型預設回到預設位置，「進階」可切成留在原位。'],
+  ] },
+  { t: '開啟工具', r: [
+    ['done', '每個工具都有開啟畫面', '37 個工具點了都會出現畫面：文字框、便利貼、圖形、樣板為重刻的物件或對話框；10 個工具視窗取自 ❖ Component › tool dialog；18 個取自各功能頁的整張畫面（裁掉下方工具列，點畫面任一處回白板）。2026-12-17 定範圍。'],
+    ['open', '4 個工具沒有稿', '貼圖、3D 物件、EZWrite 檔、科學計算機在 Figma 找不到開啟後的畫面，原型先放「畫面待補」卡片。要補稿或確認這幾個工具的行為。'],
+    ['guess', 'YouTube 與連結共用畫面', '找不到 YouTube 專屬畫面，原型先接「匯入連結」[8.26.1]（該頁示範的網址就是 YouTube）。'],
+    ['guess', '整張畫面帶有舊標註', '直尺、三角板、圓規、卷軸、透明畫布、聚光燈的畫面帶規格標註或說明文字；圖片、影片、音訊、AI Quiz 原本開著舊版選單，原型已抹掉。只示意開啟後的樣子，不代表最終版面。'],
+    ['guess', '物件與工具視窗的位置', '原型把物件放在畫面中央、工具視窗置中顯示；實際落點照各功能的 UI Flow。'],
+    ['done', '樣板清單左側按鈕文字', '寫「取消」。GUI［14.2.1］原本寫「Button」是佔位字，原型已改成取消。2026-12-17 定案。'],
+    ['guess', '沙漏計時器＝倒數計時', '工具箱的沙漏 icon 對應元件庫的 countdown 視窗，原型照此接；若另有沙漏專屬畫面再換。'],
+  ] },
+  { t: '移動工具列', r: [
+    ['rule', '拖曳把手移動', '可以移動位置，但不能拖出畫面，工具列要完整顯示在畫面內。[2.5]'],
+    ['rule', '位置記憶', '切到簡報模式再回來維持位置；重新進入 App 回到預設位置。[2.5]'],
+    ['guess', '選單開的方向', '工具列移到上方、上面放不下選單時，原型改成往下開；靠左右邊時選單往內推，不超出畫面。'],
+    ['guess', '拖曳時選單', '原型：開始拖曳就關閉更多選單。'],
+    ['done', '直式版面', '工具列預設置中，不考慮離邊 12 與兩側間隔；寬度一樣依工具數量變。2026-12-17 定案。'],
+  ] },
+];
+
+// ── 測試任務 ──
+const TASKS = [
+  { g: '更多選單', t: '看預設工具列與更多選單', done: 'menuOutside',
+    steps: ['看底部中間的工具列：只有把手、選取／筆／橡皮擦、更多', '點最右邊的「更多」', '確認三區：插入物件 7、匯入檔案 10、工具箱 20', '點選單外面關閉'], goal: '開過選單並從外面關閉' },
+  { g: '更多選單', t: '從更多選單開一個工具', done: 'toolRun',
+    steps: ['點「更多」', '點工具箱的「沙漏計時器」', '選單關閉，出現倒數計時視窗', '點視窗右上角的 ✕ 關閉'], goal: '工具開啟、選單關閉' },
+  { g: '更多選單', t: '圖形的第三層選單', done: 'shapePicked',
+    steps: ['點「更多」', '點插入物件的「圖形」，左邊展開圖形選單', '注意更多選單沒有關、圖形變成藍底', '點圖形選單選一個形狀，圖形放到白板上'], goal: '從第三層選到圖形' },
+  { g: '編輯工具列', t: '加兩個工具到工具列', done: 'savedAdd',
+    steps: ['點「更多」→「編輯自訂工具列」', '工具列展開成 4 個空位', '勾「便利貼」和「圖形」，看工具列即時預覽', '按「儲存」，工具列收合成剛好兩個工具的寬度'], goal: '儲存後工具列多了工具' },
+  { g: '編輯工具列', t: '放上去的工具從更多選單消失', setup: { custom: ['memo', 'geo2d'] }, done: 'menuFiltered',
+    steps: ['工具列上已經有便利貼、圖形', '點「更多」', '確認插入物件只剩 5 個，沒有便利貼和圖形'], goal: '看到扣掉已放上項目的選單' },
+  { g: '編輯工具列', t: '選第 5 個會被擋', setup: { custom: ['memo', 'geo2d', 'timer'] }, done: 'overLimit',
+    steps: ['點「更多」→「編輯自訂工具列」', '再勾一個，湊滿 4 個', '點第 5 個工具', '看到紅字提示，而且沒有被選上'], goal: '看到上限提示' },
+  { g: '編輯工具列', t: '改了之後按取消', setup: { custom: ['memo', 'geo2d'] }, done: 'cancelDirty',
+    steps: ['點「更多」→「編輯自訂工具列」', '多勾一個或取消一個', '按「取消」', '工具列跟進來之前一樣'], goal: '有變動但沒儲存' },
+  { g: '編輯工具列', t: '拿掉工具，工具列變窄', setup: { custom: ['memo', 'geo2d', 'timer', 'score'] }, done: 'savedRemove',
+    steps: ['工具列目前 4 個自訂工具', '點「更多」→「編輯自訂工具列」', '取消勾選其中兩個，後面的會往前遞補', '按「儲存」'], goal: '儲存後工具變少' },
+  { g: '編輯工具列', t: '點工具列上的工具開啟畫面', setup: { custom: ['memo', 'text', 'timer', 'score'] }, done: 'barOpen',
+    steps: ['工具列上有便利貼、文字框、沙漏計時器、記分板', '點便利貼，白板上出現便利貼和它的浮動選單', '點白板空白處結束編輯', '再點記分板，出現選隊伍數的視窗'], goal: '從工具列直接開啟工具' },
+  { g: '移動工具列', t: '把工具列拖到別的地方', done: 'movedMenu',
+    steps: ['按住最左邊的把手拖曳', '試著拖出畫面，會被擋在邊界', '放開後點「更多」', '選單跟著工具列的新位置開'], goal: '移動後打開更多選單' },
+  { g: '移動工具列', t: '重新進入 App 回到預設位置', setup: { pos: { x: 300, y: 300 }, custom: ['memo'] }, done: 'relaunch',
+    steps: ['工具列目前在畫面左上', '展開右側「進階」', '按「重新進入 App」'], goal: '工具列回到中下方，自訂工具還在' },
+];
+
+// ── 狀態 ──
+let S, activeTask = null, toastTimer, hintTimer, last = [];
+const done = new Set(), logs = [];
+const OPT = { dimFull: true, savePos: 'reset' };
+function fresh(setup) {
+  return Object.assign({ custom: [], menu: false, third: null, edit: null, over: false, pos: null, open: null }, JSON.parse(JSON.stringify(setup || {})));
+}
+const barW = n => 406 + (n ? n * 60 + (n - 1) * 4 + 17 : 0);
+function barBox() {
+  const w = S.edit ? barW(MAX) : barW(S.custom.length);
+  let x = S.pos ? S.pos.x : (1920 - w) / 2, y = S.pos ? S.pos.y : 980;
+  x = Math.max(0, Math.min(1920 - w, x)); y = Math.max(0, Math.min(1000, y));
+  return { x: Math.round(x), y: Math.round(y), w };
+}
+const menuSecs = () => SECS.map(s => ({ s, items: s.items.filter(([id]) => !S.custom.includes(id)) })).filter(x => x.items.length);
+function menuBox() {
+  const b = barBox(), secs = menuSecs();
+  const h = 24 + 56 + secs.reduce((a, x) => a + 16 + 1 + 16 + 19 + 4 + Math.ceil(x.items.length / 5) * 72, 0) + 24;
+  const x = Math.max(16, Math.min(1920 - 440 - 16, b.x + b.w - 42 - 220));
+  const above = b.y - 16 - h >= 8;
+  return { x: Math.round(x), y: above ? b.y - 16 - h : Math.min(b.y + 96, 1080 - h - 8), h, above };
+}
+function thirdBox() {
+  const b = barBox();
+  if (S.third === 'menu') {
+    const m = menuBox(); let x = m.x - 16 - 364; if (x < 16) x = m.x + 440 + 16;
+    return { x, y: m.above ? m.y + m.h - 521 : m.y };
+  }
+  const i = S.custom.indexOf('geo2d'), cx = b.x + 334 + i * 64 + 30;
+  const x = Math.max(16, Math.min(1920 - 364 - 16, cx - 182));
+  return { x, y: b.y - 16 - 521 >= 8 ? b.y - 16 - 521 : b.y + 96 };
+}
+
+// ── 畫面 ──
+function viewBar() {
+  const b = barBox(), list = S.edit ? S.edit.sel : S.custom;
+  let cus = '';
+  if (S.edit) {
+    cus = '<div class="cus zone">' + Array.from({ length: MAX }, (_, i) => `<div class="slot">${list[i] ? ic(list[i], 40) : '<span class="empty"></span>'}</div>`).join('') + '</div><span class="sep"></span>';
+  } else if (list.length) {
+    cus = '<div class="cus">' + list.map(id => `<button type="button" class="slot${S.third === 'bar' && id === 'geo2d' ? ' on' : ''}" data-a="barTool" data-v="${id}" title="${TOOL[id].label}" aria-label="${TOOL[id].label}">${ic(id, 40)}</button>`).join('') + '</div><span class="sep"></span>';
+  }
+  return `<div class="mb" id="mb" style="left:${b.x}px;top:${b.y}px;width:${b.w}px">
+    <div class="drag" id="dragH" title="拖曳移動工具列"${S.edit ? ' style="pointer-events:none"' : ''}><i></i><i></i></div><span class="sep"></span>
+    <div class="fixed" role="img" aria-label="選取、筆、橡皮擦"></div><span class="sep"></span>${cus}
+    <button type="button" class="more${S.menu ? ' on' : ''}" data-a="more" aria-label="更多" aria-expanded="${S.menu}"${S.edit ? ' disabled' : ''}><i></i><i></i><i></i></button></div>`;
+}
+function viewMenu() {
+  const m = menuBox();
+  return `<div class="menu" id="menu" style="left:${m.x}px;top:${m.y}px">
+    <button type="button" class="ebtn" data-a="edit">編輯自訂工具列</button>` +
+    menuSecs().map(({ s, items }) => `<div class="line"></div><div class="sec"><h5>${s.t}</h5><div class="grid">${items.map(([id, label]) =>
+      `<button type="button" class="mcell${S.third === 'menu' && id === 'geo2d' ? ' on' : ''}" data-a="menuTool" data-v="${id}" title="${label}" aria-label="${label}">${ic(id, 48)}</button>`).join('')}</div></div>`).join('') + '</div>';
+}
+function viewThird() {
+  const t = thirdBox();
+  return `<button type="button" class="third" id="third" data-a="shape" aria-label="圖形選單（點一下選一個形狀）" style="left:${t.x - 12}px;top:${t.y - 12}px"></button>`;
+}
+function viewDialog() {
+  const sel = S.edit.sel, full = sel.length >= MAX;
+  const sub = S.over ? `<div class="sub err" id="sub">已達上限 ${MAX}/${MAX}，取消一項才能再選</div>` : `<div class="sub" id="sub">最多選取 ${MAX} 個工具・已選 ${sel.length}/${MAX}</div>`;
+  return `<div class="dlg" id="dlg" role="dialog" aria-label="自訂工具列"><div class="hd">自訂工具列</div><div class="ct">${sub}<div class="lst">` +
+    SECS.map((s, i) => `${i ? '<div class="line"></div>' : ''}<div class="sec"><h5>${s.t}</h5><div class="grid">${s.items.map(([id, label]) => {
+      const on = sel.includes(id);
+      return `<button type="button" class="tb${on ? ' on' : ''}${!on && full && OPT.dimFull ? ' dim' : ''}" data-a="pick" data-v="${id}" title="${label}" aria-label="${label}" aria-pressed="${on}">${ic(id, 48)}</button>`;
+    }).join('')}</div></div>`).join('') +
+    `</div></div><div class="ft"><button type="button" class="sec2" data-a="editCancel">取消</button><button type="button" class="pri" data-a="editSave">儲存</button></div></div>`;
+}
+function viewOpen() {
+  const o = OPEN[S.open]; if (!o) return '';
+  const img = `<img src="assets/${o.img}" width="${o.w}" height="${o.h}" alt="${TOOL[S.open].label}開啟畫面">`;
+  if (o.kind === 'obj') return `<div class="obj" id="opened" style="left:${o.x}px;top:${o.y}px">${img}</div>`;
+  if (o.kind === 'scene') return `<button type="button" class="scene" id="opened" data-a="blank" aria-label="點畫面關閉">${img}</button>`;
+  if (o.kind === 'todo') return `<div class="todo" id="opened" role="dialog"><b>${TOOL[S.open].label}</b>這個工具開啟後的畫面還沒有稿，原型先放這張卡片代替。<br><button type="button" data-a="winClose">關閉</button></div>`;
+  if (o.shut) return `<div class="twin" id="opened" style="left:${o.x}px;top:${o.y}px">${img}<button type="button" class="shut" data-a="winClose" style="left:${o.w - 120}px;top:-44px">關閉 ✕</button></div>`;
+  const hot = (o.hot || []).map(([c, x, y, w, h, a, l]) => `<button type="button" class="${c}" data-a="${a}" aria-label="${l}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px"></button>`).join('');
+  return `<div class="twin" id="opened" style="left:${o.x}px;top:${o.y}px">${img}${hot}</div>`;
+}
+function render() {
+  const toastOn = $('toast') && $('toast').classList.contains('on') ? $('toast').textContent : null;
+  const hintOn = $('hint') && $('hint').classList.contains('on') ? $('hint').textContent : null;
+  let html = '<img class="bars" src="assets/bars.png" alt="">';
+  if (S.edit) html += '<div class="scrim" data-a="scrim"></div>' + viewBar() + viewDialog();
+  else {
+    if (S.open && OPEN[S.open].kind === 'obj') html += '<div class="catcher" data-a="blank"></div>' + viewOpen();
+    if (S.open && ['win', 'scene', 'todo'].includes(OPEN[S.open].kind)) html += viewOpen();
+    if (S.menu || S.third) html += '<div class="catcher" data-a="outside"></div>';
+    html += viewBar();
+    if (S.open && OPEN[S.open].kind === 'modal') html += '<div class="scrim" data-a="scrimTpl"></div>' + viewOpen();
+    if (S.menu) html += viewMenu();
+    if (S.third) html += viewThird();
+  }
+  html += '<div class="toast" id="toast" role="status"></div><div class="hint" id="hint"></div>';
+  $('stage').innerHTML = html;
+  const sig = [S.menu ? 'm' : '', S.third || '', S.edit ? 'e' : '', S.open || ''];
+  [['#menu', 0], ['#third', 1], ['#dlg', 2], ['#opened', 3]].forEach(([sel, i]) => { if (sig[i] && sig[i] !== last[i]) document.querySelector(sel)?.classList.add('anim'); });
+  last = sig;
+  if (toastOn) { $('toast').textContent = toastOn; $('toast').classList.add('on'); }
+  if (hintOn) { $('hint').textContent = hintOn; $('hint').classList.add('on'); }
+  renderSide();
+}
+function renderSide() {
+  let html = '', g = '';
+  TASKS.forEach((t, i) => {
+    if (t.g !== g) { if (g) html += '</div>'; g = t.g; html += `<div class="grp">${g}</div><div class="tasks">`; }
+    const on = activeTask === i, cls = `tk${on ? ' on' : ''}${done.has(i) ? ' done' : ''}`;
+    html += on ? `<div class="${cls}" data-tk="${i}"><b><span class="no">${pad(i + 1)}</span>${t.t}</b><ol>${t.steps.map(x => `<li>${x}</li>`).join('')}</ol><div class="recap">目標：${t.goal}</div></div>`
+      : `<button type="button" class="${cls}" data-task="${i}" data-tk="${i}"><span class="no">${pad(i + 1)}</span>${t.t}</button>`;
+  });
+  html += '</div>';
+  $('tasks').innerHTML = html;
+  const b = barBox(), names = l => l.length ? l.map(id => TOOL[id].label).join('、') : '（無）';
+  $('now').innerHTML = `<div><span class="k">畫面</span><b>${S.edit ? '編輯自訂工具列' + (S.over ? '＋上限提示' : '') : S.third ? '第三層選單（圖形）' : S.menu ? '更多選單' : S.open ? TOOL[S.open].label + '開啟中' : '主畫面'}</b></div>
+    <div><span class="k">自訂工具</span>${names(S.custom)}</div>
+    ${S.edit ? `<div><span class="k">編輯中</span>${names(S.edit.sel)}（${S.edit.sel.length}/${MAX}）</div>` : ''}
+    <div><span class="k">工具列寬</span>${b.w}</div>
+    <div><span class="k">位置</span>${S.pos ? `已移動（${b.x}, ${b.y}）` : '預設（中下方）'}</div>${S.open ? `<div><span class="k">畫面出處</span>${OPEN[S.open].src}</div>` : ''}`;
+  $('log').innerHTML = logs.length ? logs.map(l => `<li>${esc(l)}</li>`).join('') : '<li>還沒有操作</li>';
+  $('dimFull').checked = OPT.dimFull; $('savePos').value = OPT.savePos;
+}
+
+// ── 事件 ──
+function act(label, ev) {
+  logs.unshift(label); if (logs.length > 8) logs.pop();
+  if (ev && activeTask !== null && TASKS[activeTask].done === ev && !done.has(activeTask)) {
+    done.add(activeTask); hint(`情境完成：${TASKS[activeTask].t}`);
+  }
+}
+function toast(text) {
+  const t = $('toast'); if (!t) return;
+  t.textContent = text; t.classList.add('on');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast') && $('toast').classList.remove('on'), 2200);
+}
+function hint(text) {
+  const h = $('hint'); if (!h) { setTimeout(() => hint(text), 0); return; }
+  h.textContent = text; h.classList.add('on');
+  clearTimeout(hintTimer); hintTimer = setTimeout(() => $('hint') && $('hint').classList.remove('on'), 2400);
+}
+function openTool(id, label, ev) {
+  if (OPEN[id]) { S.open = id; act(label, ev); render(); return; }
+  S.open = null; act(label, ev); render(); toast(`開啟「${TOOL[id].label}」（這個工具的畫面還沒接上）`);
+}
+const sameList = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+const A = {
+  more: () => {
+    if (S.menu) { S.menu = false; S.third = null; act('再點一次「更多」，關閉選單'); }
+    else { S.menu = true; S.third = null; if (S.open && ['obj', 'scene'].includes(OPEN[S.open].kind)) S.open = null; act('開啟更多選單', S.custom.length ? 'menuFiltered' : null); if (S.pos) act('在新位置開啟更多選單', 'movedMenu'); }
+    render();
+  },
+  outside: () => { const was = S.menu; S.menu = false; S.third = null; act('點選單外面，關閉', was ? 'menuOutside' : null); render(); },
+  menuTool: el => {
+    const id = el.dataset.v;
+    if (HAS_SUB.has(id)) { S.third = S.third === 'menu' ? null : 'menu'; act(`點「${TOOL[id].label}」，${S.third ? '展開' : '收起'}第三層選單`); render(); return; }
+    S.menu = false; S.third = null; openTool(id, `從更多選單開啟「${TOOL[id].label}」，選單關閉`, 'toolRun');
+  },
+  barTool: el => {
+    const id = el.dataset.v;
+    if (HAS_SUB.has(id)) { S.menu = false; S.third = S.third === 'bar' ? null : 'bar'; act(`點工具列上的「${TOOL[id].label}」，${S.third ? '展開' : '收起'}圖形選單`); render(); return; }
+    S.menu = false; S.third = null; openTool(id, `從工具列開啟「${TOOL[id].label}」`, 'barOpen');
+  },
+  shape: () => { S.menu = false; S.third = null; S.open = 'geo2d'; act('選了一個形狀，選單全部關閉，圖形放到白板上', 'shapePicked'); render(); },
+  blank: () => { const n = TOOL[S.open].label; S.open = null; act(`點白板空白處，結束編輯「${n}」`); render(); },
+  winClose: () => { const n = TOOL[S.open].label; S.open = null; act(`關閉「${n}」視窗`, 'winClosed'); render(); },
+  winStart: () => { act(`按 Start（原型不模擬${TOOL[S.open].label}的後續）`); renderSide(); toast('原型只示範開啟畫面，後續操作不在這次範圍'); },
+  tplCancel: () => { S.open = null; act('樣板清單按取消'); render(); },
+  tplOk: () => { S.open = null; act('樣板清單按確認'); render(); toast('已插入樣板（原型不模擬樣板內容）'); },
+  scrimTpl: () => { act('點壓黑的地方：樣板清單不關（推定）'); renderSide(); },
+  edit: () => { S.menu = false; S.third = null; S.open = null; S.over = false; S.edit = { sel: [...S.custom] }; act('進入編輯自訂工具列，工具列展開成 4 格'); render(); },
+  pick: el => {
+    const id = el.dataset.v, sel = S.edit.sel, i = sel.indexOf(id);
+    if (i >= 0) { sel.splice(i, 1); S.over = false; act(`取消選取「${TOOL[id].label}」，後面的往前遞補`); render(); return; }
+    if (sel.length >= MAX) {
+      S.over = true; act(`點第 ${MAX + 1} 個「${TOOL[id].label}」：無效，出現紅字提示`, 'overLimit'); render();
+      const s = $('sub'); s && s.classList.add('bump'); return;
+    }
+    sel.push(id); act(`選取「${TOOL[id].label}」（${sel.length}/${MAX}）`); render();
+  },
+  editCancel: () => { const dirty = !sameList(S.edit.sel, S.custom); S.edit = null; S.over = false; act('按取消，不儲存變動', dirty ? 'cancelDirty' : null); render(); },
+  editSave: () => {
+    const before = S.custom.length, sel = S.edit.sel;
+    S.custom = [...sel]; S.edit = null; S.over = false;
+    if (OPT.savePos === 'reset') S.pos = null;
+    act(`儲存：自訂工具 ${sel.length} 個，工具列寬 ${barW(sel.length)}`, sel.length > before ? 'savedAdd' : sel.length < before ? 'savedRemove' : null);
+    render(); toast('已儲存自訂工具列');
+  },
+  scrim: () => { act('點壓黑的地方：沒有反應（推定）'); renderSide(); },
+};
+$('stage').addEventListener('click', e => {
+  const el = e.target.closest('[data-a]'); if (!el || el.disabled) return;
+  A[el.dataset.a] && A[el.dataset.a](el);
+});
+
+// 拖曳把手移動工具列
+let drag = null;
+$('stage').addEventListener('pointerdown', e => {
+  const h = e.target.closest('#dragH'); if (!h || S.edit) return;
+  if (S.menu || S.third) { S.menu = false; S.third = null; render(); }
+  const mb = $('mb'), k = $('stage').getBoundingClientRect().width / 1920, b = barBox();
+  drag = { sx: e.clientX, sy: e.clientY, x: b.x, y: b.y, w: b.w, k, moved: false };
+  mb.classList.add('dragging'); $('dragH').setPointerCapture(e.pointerId); e.preventDefault();
+});
+$('stage').addEventListener('pointermove', e => {
+  if (!drag) return;
+  const dx = (e.clientX - drag.sx) / drag.k, dy = (e.clientY - drag.sy) / drag.k;
+  if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true;
+  drag.nx = Math.max(0, Math.min(1920 - drag.w, drag.x + dx)); drag.ny = Math.max(0, Math.min(1000, drag.y + dy));
+  const mb = $('mb'); mb.style.left = drag.nx + 'px'; mb.style.top = drag.ny + 'px';
+});
+const endDrag = () => {
+  if (!drag) return;
+  if (drag.moved) { S.pos = { x: Math.round(drag.nx), y: Math.round(drag.ny) }; act(`拖曳工具列到（${S.pos.x}, ${S.pos.y}）`, 'moved'); }
+  drag = null; render();
+};
+$('stage').addEventListener('pointerup', endDrag);
+$('stage').addEventListener('pointercancel', endDrag);
+
+// 側欄
+$('tasks').addEventListener('click', e => {
+  const b = e.target.closest('[data-task]'); if (!b) return;
+  $('toast') && $('toast').classList.remove('on'); $('hint') && $('hint').classList.remove('on');
+  activeTask = Number(b.dataset.task);
+  S = fresh(TASKS[activeTask].setup); logs.length = 0; last = [];
+  act(`開始情境：${TASKS[activeTask].t}`); render();
+});
+$('relaunchBtn').addEventListener('click', () => {
+  const keep = S.custom; S = fresh({ custom: keep }); act('重新進入 App：位置回預設，自訂工具保留', 'relaunch'); render(); toast('已重新進入 App');
+});
+$('dimFull').addEventListener('change', e => { OPT.dimFull = e.target.checked; act(`選滿時其餘項目${OPT.dimFull ? '變淡' : '不變淡'}`); render(); });
+$('savePos').addEventListener('change', e => { OPT.savePos = e.target.value; act(`儲存後位置：${OPT.savePos === 'reset' ? '回預設' : '留在原位'}`); renderSide(); });
+$('hotToggle').addEventListener('change', e => document.body.classList.toggle('hot', e.target.checked));
+$('resetBtn').addEventListener('click', () => { S = fresh(); activeTask = null; done.clear(); logs.length = 0; last = []; render(); });
+
+// 流程規則分頁
+const EV = { rule: ['ev-rule', 'UI Flow'], done: ['ev-done', '已定案'], guess: ['ev-guess', '推定'], open: ['ev-open', '待決定'] };
+function renderRules() {
+  $('rsteps').innerHTML = RULES.map((s, i) => {
+    const p = s.r.filter(r => r[0] === 'guess' || r[0] === 'open').length;
+    return `${i ? '<span class="arr">→</span>' : ''}<button type="button" data-sec="${i}"><span class="n">${i + 1}</span>${s.t}<span class="c">${s.r.length} 條</span>${p ? `<span class="p">待拍板 ${p}</span>` : ''}</button>`;
+  }).join('');
+  $('rules').innerHTML = RULES.map((s, i) => {
+    const hp = s.r.some(r => r[0] === 'guess' || r[0] === 'open');
+    return `<div class="rsec${hp ? ' has-pending' : ''}" id="rsec${i}"><h3><span class="n">${i + 1}</span>${s.t}</h3>${s.r.map(([k, t, d]) =>
+      `<div class="rrow${k === 'guess' || k === 'open' ? ' pending' : ''}"><span><span class="ev ${EV[k][0]}">${EV[k][1]}</span></span><b>${t}</b><span class="d">${d}</span></div>`).join('')}</div>`;
+  }).join('');
+}
+$('rsteps').addEventListener('click', e => { const b = e.target.closest('[data-sec]'); if (b) $('rsec' + b.dataset.sec).scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+$('rfilter').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  $('rfilter').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  $('wrap').classList.toggle('only-pending', b.dataset.f === 'pending');
+});
+document.querySelectorAll('#vt button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#vt button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  $('wrap').classList.toggle('rules', b.dataset.view === 'rules'); if (b.dataset.view === 'proto') fit();
+}));
+
+function fit() {
+  const vp = document.querySelector('.viewport'), s = Math.min(vp.clientWidth / 1920, vp.clientHeight / 1080);
+  $('scaler').style.transform = `translate(-50%, -50%) scale(${s})`;
+}
+addEventListener('resize', fit);
+const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+function setFocus(on) {
+  document.body.classList.toggle('focus', on);
+  $('fsBtn').textContent = on ? '離開全螢幕' : '全螢幕';
+  fit();
+}
+$('fsBtn').addEventListener('click', () => {
+  if (document.body.classList.contains('focus')) {
+    if (fsEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    setFocus(false);
+    return;
+  }
+  setFocus(true);
+  const de = document.documentElement, req = de.requestFullscreen || de.webkitRequestFullscreen;
+  if (req) Promise.resolve(req.call(de)).catch(() => {});
+});
+['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => { if (!fsEl()) setFocus(false); }));
+addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('focus') && !fsEl()) setFocus(false); });
+S = fresh(); renderRules(); fit(); render();
+</script>
+</body>
+</html>
