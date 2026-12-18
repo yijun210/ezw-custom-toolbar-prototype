@@ -170,7 +170,7 @@
   .tb { position: relative; width: 48px; height: 48px; border: 0; padding: 0; background: transparent; border-radius: 4px; }
   .tb:hover { background: var(--ezw-bg-subtle); }
   .tb.on { background: var(--ezw-selected-tint); box-shadow: inset 0 0 0 2px var(--ezw-primary); }
-  .tb.on::after { content: ""; position: absolute; right: 1px; top: 1px; width: 14px; height: 14px; border-radius: 50%; background: var(--ezw-primary) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3.6 7.2l2.3 2.3 4.5-4.8' fill='none' stroke='%23fff' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 14px no-repeat; box-shadow: 0 0 0 1px #fff; }
+  .tb.on::after { content: ""; position: absolute; right: 1px; top: 1px; width: 14px; height: 14px; border-radius: 50%; background: var(--ezw-primary) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3.6 7.2l2.3 2.3 4.5-4.8' fill='none' stroke='%23fff' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 14px no-repeat; }
   .tb.dim { opacity: .3; }
   .tb.dim:hover { background: transparent; }
   .dlg .ft { padding: 32px 0; display: flex; justify-content: center; gap: 32px; }
@@ -292,7 +292,7 @@ OPEN.youtube = { kind: 'scene', img: 'tool-link.webp', w: 1920, h: 960, src: 'åŸ
 const MAX = 4;
 function ic(id, size) {
   const t = TOOL[id], k = size / 48;
-  if (size === 40) return `<span class="ic" style="width:40px;height:40px;background-image:url(assets/bar40.png?v=2);background-size:1480px 40px;background-position:${-t.idx * 40}px 0"></span>`;
+  if (size === 40) return `<span class="ic" style="width:40px;height:40px;background-image:url(assets/bar40.png?v=3);background-size:1480px 40px;background-position:${-t.idx * 40}px 0"></span>`;
   return `<span class="ic" style="width:${size}px;height:${size}px;background-image:url(assets/${t.sec.k}.png);background-size:${392 * k}px ${t.sec.h * k}px;background-position:${-(t.col * 80 + 12) * k}px ${-(t.row * 72 + 12) * k}px"></span>`;
 }
 
