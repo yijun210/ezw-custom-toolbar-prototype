@@ -160,9 +160,10 @@
   .third { position: absolute; width: 388px; height: 545px; background: url(assets/shapes.png) center / 388px 545px no-repeat; border: 0; padding: 0; border-radius: 28px; }
 
   .dlg { position: absolute; left: 496px; top: 144px; width: 928px; background: var(--ezw-bg-control); border-radius: 16px; box-shadow: 0 8px 16px rgba(0, 0, 0, .28); }
-  .dlg .hd { height: 104px; display: grid; place-items: center; font-size: 24px; }
+  .dlg .hd { height: 104px; padding: 0 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+  .dlg .hd .ttl { font-size: 24px; line-height: 29px; }
   .dlg .ct { padding: 8px 40px; display: flex; flex-direction: column; align-items: center; gap: 24px; }
-  .dlg .sub { font-size: 16px; line-height: 19px; }
+  .dlg .sub { font-size: 14px; line-height: 17px; }
   .dlg .sub.err { color: var(--ezw-status-error); }
   .dlg .lst { width: 768px; display: flex; flex-direction: column; gap: 24px; }
   .dlg .sec { display: grid; gap: 12px; }
@@ -441,7 +442,7 @@ function viewThird() {
 function viewDialog() {
   const sel = S.edit.sel, full = sel.length >= MAX;
   const sub = S.over ? `<div class="sub err" id="sub">已達上限 ${MAX}/${MAX}，取消一項才能再選</div>` : `<div class="sub" id="sub">最多選取 ${MAX} 個工具・已選 ${sel.length}/${MAX}</div>`;
-  return `<div class="dlg" id="dlg" role="dialog" aria-label="自訂工具列"><div class="hd">自訂工具列</div><div class="ct">${sub}<div class="lst">` +
+  return `<div class="dlg" id="dlg" role="dialog" aria-label="自訂工具列"><div class="hd"><div class="ttl">自訂工具列</div>${sub}</div><div class="ct"><div class="lst">` +
     SECS.map((s, i) => `${i ? '<div class="line"></div>' : ''}<div class="sec"><h5>${s.t}</h5><div class="grid">${s.items.map(([id, label]) => {
       const on = sel.includes(id);
       return `<button type="button" class="tb${on ? ' on' : ''}${!on && full && OPT.dimFull ? ' dim' : ''}" data-a="pick" data-v="${id}" title="${label}" aria-label="${label}" aria-pressed="${on}">${ic(id, 48)}</button>`;
