@@ -264,7 +264,7 @@ const TOOL = {};
 let toolIdx = 0;
 SECS.forEach(s => s.items.forEach(([id, label], i) => { TOOL[id] = { id, label, sec: s, col: i % 5, row: Math.floor(i / 5), idx: toolIdx++ }; }));
 const HAS_SUB = new Set(['geo2d']);
-// 開啟後畫面（Figma 擷取）。kind：obj＝白板上的物件、win＝浮動工具視窗、modal＝壓黑對話框
+// 開啟後畫面（Figma 擷取）。kind：obj＝白板上的物件、scene＝整頁、win＝浮動工具視窗、modal＝壓黑對話框
 const OPEN = {
   text: { kind: 'obj', img: 'tool-text.webp', x: 483, y: 380, w: 954, h: 204, src: '基本功能-1 › [7.1] 文字框選單 - 編輯狀態' },
   memo: { kind: 'obj', img: 'tool-memo.webp', x: 488, y: 330, w: 944, h: 316, src: '基本功能-2 › [14.1.1] 編輯便利貼' },
@@ -276,15 +276,28 @@ const OPEN = {
   score: { kind: 'win', img: 'tool-score.webp', x: 626, y: 210, w: 668, h: 602, src: '❖ Component › tool dialog / scoreboard-main',
     hot: [['hot-x', 592, 22, 46, 46, 'winClose', '關閉'], ['hot-b', 250, 499, 167, 56, 'winStart', 'Start']] },
 };
+// 只取工具本體（Figma 2x 匯出），舊頁面的側邊按鈕與舊工具列不放進來
 [
-  ['revealer', '協作/互動工具-2 › [7. Revealer 模式]'], ['image', '基本功能-1 › [8.3] 匯入圖片（舊選單已抹除）'], ['document', '基本功能-1 › [8.7] 匯入文件'],
-  ['video', '基本功能-1 › [8.23.1] 匯入影片（舊選單已抹除）'], ['sound', '基本功能-1 › [8.24.1] 匯入音訊（舊選單已抹除）'], ['h5p', '基本功能-1 › [8.28.2] 開啟 H5P 視窗'],
-  ['link', '基本功能-1 › [8.26.1] 匯入連結'], ['gdrive', '基本功能-1 › [8.27.1] Google Drive 檔案總管（標為 Android 版）'], ['doccam', '基本功能-1 › [8.12] 相機浮動視窗'],
-  ['ruler', '協作/互動工具-1 › [15.1.2] 直尺（含規格標註）'], ['protractor', '協作/互動工具-2 › [15.2.1] 量角器'], ['setsquare', '協作/互動工具-1 › [15.5.1] 三角板（含規格標註）'],
-  ['compass', '協作/互動工具-1 › [15.3.1] 圓規（含標註）'], ['math', '協作/互動工具-2 › [1-1] 手寫辨識 數學公式'], ['scroll', '協作/互動工具-2 › [16.9.1] 卷軸畫布（含標註）'],
-  ['transparent', '協作/互動工具-2 › [16.10.1] 透明畫布（含標註）'], ['spotlight', '協作/互動工具-2 › 2_Spotlight 工具列（含說明文字）'], ['aiquiz', 'AI Function › [25.1.0] AI-Quiz 分割畫面（舊選單已抹除）'],
-].forEach(([id, src]) => { OPEN[id] = { kind: 'scene', img: `tool-${id}.webp`, w: 1920, h: 960, src }; });
-OPEN.youtube = { kind: 'scene', img: 'tool-link.webp', w: 1920, h: 960, src: '基本功能-1 › [8.26.1] 匯入連結（與連結共用，推定）' };
+  ['aiquiz', 992, 0, 928, 960, 'AI Function › [25.1.0] AI-Quiz 分割畫面'],
+  ['compass', 924, 307, 72, 417, '協作/互動工具-1 › [15.3.1] 圓規（原型置中）'],
+  ['doccam', 624, 232, 672, 626, '基本功能-1 › [8.12] 相機浮動視窗（原型置中）'],
+  ['document', 598, 16, 744, 944, '基本功能-1 › [8.7] 匯入文件'],
+  ['gdrive', 477, 151, 965, 739, '基本功能-1 › [8.27.1] Google Drive 檔案總管（標為 Android 版）'],
+  ['h5p', 623, 232, 673, 626, '基本功能-1 › [8.28.2] 開啟 H5P 視窗'],
+  ['image', 733, 260, 454, 428, '基本功能-1 › [8.3] 匯入圖片'],
+  ['link', 621, 86, 678, 266, '基本功能-1 › [8.26.1] 匯入連結'],
+  ['math', 623, 243, 674, 608, '協作/互動工具-2 › [1-1] 手寫辨識 數學公式'],
+  ['protractor', 671, 292, 651, 426, '協作/互動工具-2 › [15.2.1] 量角器'],
+  ['revealer', 732, 277, 524, 416, '協作/互動工具-2 › [7. Revealer 模式]'],
+  ['ruler', 521, 451, 875, 178, '協作/互動工具-1 › [15.1.2] 直尺'],
+  ['scroll', 0, 642, 1920, 318, '協作/互動工具-2 › [16.9.1] 卷軸畫布'],
+  ['setsquare', 511, 352, 908, 471, '協作/互動工具-1 › [15.5.1] 三角板'],
+  ['sound', 489, 195, 543, 229, '基本功能-1 › [8.24.1] 匯入音訊'],
+  ['transparent', 472, 262, 976, 556, '協作/互動工具-2 › [16.10.1] 透明畫布'],
+  ['video', 575, 79, 770, 689, '基本功能-1 › [8.23.1] 匯入影片'],
+].forEach(([id, x, y, w, h, src]) => { OPEN[id] = { kind: 'obj', img: `tool-${id}.webp`, x, y, w, h, src }; });
+OPEN.spotlight = { kind: 'scene', img: 'tool-spotlight.webp', w: 1920, h: 960, src: '協作/互動工具-2 › 2_Spotlight 工具列' };
+OPEN.youtube = { ...OPEN.link, src: '基本功能-1 › [8.26.1] 匯入連結（與連結共用，推定）' };
 [
   ['calc', 358, 583, 'calculator'], ['unit', 1100, 865, 'unit converter'], ['stopwatch', 668, 661, 'stopwatch'], ['draw', 668, 694, 'draw'],
   ['teampost', 668, 597, 'team post'], ['spinner', 820, 865, 'spinner'], ['browser', 948, 625, 'browser'], ['ailesson', 1112, 767, 'AI-lesson'],
@@ -451,7 +464,7 @@ function viewDialog() {
 }
 function viewOpen() {
   const o = OPEN[S.open]; if (!o) return '';
-  const img = `<img src="assets/${o.img}?v=2" width="${o.w}" height="${o.h}" alt="${TOOL[S.open].label}開啟畫面">`;
+  const img = `<img src="assets/${o.img}?v=3" width="${o.w}" height="${o.h}" alt="${TOOL[S.open].label}開啟畫面">`;
   if (o.kind === 'obj') return `<div class="obj" id="opened" style="left:${o.x}px;top:${o.y}px">${img}</div>`;
   if (o.kind === 'scene') return `<button type="button" class="scene" id="opened" data-a="blank" aria-label="點畫面關閉">${img}</button>`;
   if (o.kind === 'todo') return `<div class="todo" id="opened" role="dialog"><b>${TOOL[S.open].label}</b>這個工具開啟後的畫面還沒有稿，原型先放這張卡片代替。<br><button type="button" data-a="winClose">關閉</button></div>`;
