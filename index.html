@@ -451,7 +451,7 @@ function viewDialog() {
 }
 function viewOpen() {
   const o = OPEN[S.open]; if (!o) return '';
-  const img = `<img src="assets/${o.img}" width="${o.w}" height="${o.h}" alt="${TOOL[S.open].label}開啟畫面">`;
+  const img = `<img src="assets/${o.img}?v=2" width="${o.w}" height="${o.h}" alt="${TOOL[S.open].label}開啟畫面">`;
   if (o.kind === 'obj') return `<div class="obj" id="opened" style="left:${o.x}px;top:${o.y}px">${img}</div>`;
   if (o.kind === 'scene') return `<button type="button" class="scene" id="opened" data-a="blank" aria-label="點畫面關閉">${img}</button>`;
   if (o.kind === 'todo') return `<div class="todo" id="opened" role="dialog"><b>${TOOL[S.open].label}</b>這個工具開啟後的畫面還沒有稿，原型先放這張卡片代替。<br><button type="button" data-a="winClose">關閉</button></div>`;
