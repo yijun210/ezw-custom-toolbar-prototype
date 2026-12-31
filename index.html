@@ -123,8 +123,7 @@
   .stage .bars { position: absolute; left: 0; top: 975px; width: 1918px; height: 100px; pointer-events: none; }
   .stage .splitbg { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; }
   .pagebar { position: absolute; width: 268px; height: 80px; background: url(assets/pagebar.png?v=2) center / 268px 80px no-repeat; border: 0; padding: 0; border-radius: 9999px; box-shadow: 0 5px 10px rgba(0, 0, 0, .1); }
-  .pcap { position: absolute; width: 80px; height: 80px; border: 0; padding: 0; border-radius: 9999px; background: var(--ezw-bg-control); box-shadow: 0 5px 10px rgba(0, 0, 0, .1); color: var(--ezw-text-default); font: 20px/1 Roboto, "Noto Sans TC", sans-serif; }
-  .pcap:hover { background: var(--ezw-bg-subtle); }
+  .stage .wb { position: absolute; left: 0; top: 0; width: 0; height: 0; transform: scale(.85); transform-origin: 0 0; }
   .stage .catcher { position: absolute; inset: 0; }
   .stage .scrim { position: absolute; inset: 0; background: var(--ezw-scrim); }
   .ic { display: block; background-repeat: no-repeat; mix-blend-mode: multiply; flex: none; }
@@ -372,12 +371,12 @@ const RULES = [
     ['done', '直式版面', '工具列預設置中，不考慮離邊 12 與兩側間隔；寬度一樣依工具數量變。2026-12-17 定案。'],
   ] },
   { t: '分割畫面（AI Quiz）', r: [
+    ['done', '白板半邊 UI 縮成 85%', '工具列、兩側按鈕、頁碼區、更多選單、第三層、編輯對話框全部等比縮成 85%，間距一起縮；右邊 AI Quiz 不動。2026-12-31 定案。'],
     ['done', '工具列在白板半邊置中', '白板半邊寬 1000，工具列在這 1000 裡置中；拖曳不能超出白板半邊。2026-12-31 定案。'],
-    ['done', '放不下時頁碼區縮成膠囊', '工具列會碰到頁碼區時（1 個以上自訂工具、編輯中），頁碼區縮成 80×80 膠囊，只顯示頁碼，跟左邊選單鈕對稱。0 個工具放得下，維持完整頁碼區。2026-12-31 定案。'],
-    ['done', '點膠囊往上彈出', '完整頁碼區（上一頁／頁碼／新增頁）往上彈出，底邊離工具列 16、右緣離右側工具列 16，不蓋住右側工具列。2026-12-31 定案。'],
+    ['done', '工具列不做滑動', '自訂工具全部顯示，不做橫向滑動。2026-12-31 定案。'],
+    ['done', '頁碼區維持完整', '分割畫面不縮膠囊、不彈出，頁碼區一律完整顯示。2026-12-31 定案。'],
+    ['done', '放不下時工具列移到中間', '工具列置中會碰到頁碼區時（3 個以上自訂工具、編輯中），改放在選單鈕與頁碼區中間，兩邊距離相等；2 個以內維持置中。2026-12-31 定案。'],
     ['done', '進出分割畫面位置回預設', '跟轉向同一條規則。2026-12-31 定案。'],
-    ['guess', '收起頁碼區', '點外面或再點一次膠囊收起。'],
-    ['guess', '拖離底部時頁碼區恢復', '原型依工具列有沒有碰到頁碼區決定要不要縮成膠囊；把工具列拖到上方，頁碼區會恢復完整。'],
     ['guess', '分割時開啟工具', '原型把工具畫面放在白板半邊中央，整張畫面類的工具只顯示白板半邊。實際照各功能 UI Flow。'],
   ] },
 ];
@@ -404,8 +403,8 @@ const TASKS = [
     steps: ['工具列上有便利貼、文字框、沙漏計時器、記分板', '點便利貼，白板上出現便利貼和它的浮動選單', '點白板空白處結束編輯', '再點記分板，出現選隊伍數的視窗'], goal: '從工具列直接開啟工具' },
   { g: '移動工具列', t: '把工具列拖到別的地方', done: 'movedMenu',
     steps: ['按住最左邊的把手拖曳', '試著拖出畫面，會被擋在邊界', '放開後點「更多」', '選單跟著工具列的新位置開'], goal: '移動後打開更多選單' },
-  { g: '分割畫面', t: '分割畫面放滿工具，用頁碼膠囊', setup: { split: true, custom: ['memo', 'text', 'timer', 'score'] }, done: 'pageCapsule',
-    steps: ['左邊白板、右邊 AI Quiz，工具列在白板半邊置中', '工具列放滿 4 個，頁碼區縮成右下角的膠囊「1/1」', '點膠囊，完整頁碼區往上彈出', '點外面收起'], goal: '從膠囊打開頁碼區' },
+  { g: '分割畫面', t: '分割畫面放滿工具', setup: { split: true, custom: ['memo', 'text', 'timer', 'score'] }, done: 'splitFull',
+    steps: ['左邊白板、右邊 AI Quiz，白板半邊的工具列與按鈕縮成 85%、置中', '工具列放滿 4 個，置中會碰到頁碼區，改放在選單鈕與頁碼區中間', '頁碼區維持完整', '點頁碼區'], goal: '工具列和頁碼區都完整' },
   { g: '移動工具列', t: '重新進入 App 回到預設位置', setup: { pos: { x: 300, y: 300 }, custom: ['memo'] }, done: 'relaunch',
     steps: ['工具列目前在畫面左上', '展開右側「進階」', '按「重新進入 App」'], goal: '工具列回到中下方，自訂工具還在' },
 ];
@@ -415,24 +414,26 @@ let S, activeTask = null, toastTimer, hintTimer, last = [];
 const done = new Set(), logs = [];
 const OPT = { dimFull: true, savePos: 'reset' };
 function fresh(setup) {
-  return Object.assign({ custom: [], menu: false, third: null, edit: null, over: false, pos: null, open: null, split: false, pageOpen: false }, JSON.parse(JSON.stringify(setup || {})));
+  return Object.assign({ custom: [], menu: false, third: null, edit: null, over: false, pos: null, open: null, split: false }, JSON.parse(JSON.stringify(setup || {})));
 }
-const SW = () => S.split ? 1000 : 1920;
+const K = 0.85, SW = () => S.split ? 1000 / K : 1920, SH = () => S.split ? 1080 / K : 1080;
+const wb = h => S.split && h ? `<div class="wb">${h}</div>` : h;
 const barW = n => 406 + (n ? n * 60 + (n - 1) * 4 + 17 : 0);
 function barBox() {
   const w = S.edit ? barW(MAX) : barW(S.custom.length);
-  let x = S.pos ? S.pos.x : (SW() - w) / 2, y = S.pos ? S.pos.y : S.split ? 976 : 980;
-  x = Math.max(0, Math.min(SW() - w, x)); y = Math.max(0, Math.min(1000, y));
+  let x = S.pos ? S.pos.x : (SW() - w) / 2, y = S.pos ? S.pos.y : SH() - 104;
+  if (!S.pos && S.split && x + w > SW() - 275 - 16) x = 87 + (SW() - 275 - 87 - w) / 2;
+  x = Math.max(0, Math.min(SW() - w, x)); y = Math.max(0, Math.min(SH() - 80, y));
   return { x: Math.round(x), y: Math.round(y), w };
 }
-function capsule() { const b = barBox(); return S.split && b.x + b.w > 725 - 16 && b.y + 80 > 975 && b.y < 1055; }
+function shifted() { const w = S.edit ? barW(MAX) : barW(S.custom.length); return S.split && !S.pos && (SW() - w) / 2 + w > SW() - 275 - 16; }
 const menuSecs = () => SECS.map(s => ({ s, items: s.items.filter(([id]) => !S.custom.includes(id)) })).filter(x => x.items.length);
 function menuBox() {
   const b = barBox(), secs = menuSecs();
   const h = 24 + 56 + secs.reduce((a, x) => a + 16 + 1 + 16 + 19 + 4 + Math.ceil(x.items.length / 5) * 72, 0) + 24;
   const x = Math.max(16, Math.min(SW() - 440 - 16, b.x + b.w - 42 - 220));
   const above = b.y - 16 - h >= 8;
-  return { x: Math.round(x), y: above ? b.y - 16 - h : Math.min(b.y + 96, 1080 - h - 8), h, above };
+  return { x: Math.round(x), y: above ? b.y - 16 - h : Math.min(b.y + 96, SH() - h - 8), h, above };
 }
 function thirdBox() {
   const b = barBox();
@@ -473,7 +474,7 @@ function viewThird() {
 function viewDialog() {
   const sel = S.edit.sel, full = sel.length >= MAX;
   const sub = S.over ? `<div class="sub err" id="sub">已達上限 ${MAX}/${MAX}，取消一項才能再選</div>` : `<div class="sub" id="sub">最多選取 ${MAX} 個工具・已選 ${sel.length}/${MAX}</div>`;
-  return `<div class="dlg" id="dlg" role="dialog" aria-label="自訂工具列"${S.split ? ' style="left:36px"' : ''}><div class="hd"><div class="ttl">自訂工具列</div>${sub}</div><div class="ct"><div class="lst">` +
+  return `<div class="dlg" id="dlg" role="dialog" aria-label="自訂工具列"${S.split ? ` style="left:${Math.round((SW() - 928) / 2)}px;top:169px"` : ''}><div class="hd"><div class="ttl">自訂工具列</div>${sub}</div><div class="ct"><div class="lst">` +
     SECS.map((s, i) => `${i ? '<div class="line"></div>' : ''}<div class="sec"><h5>${s.t}</h5><div class="grid">${s.items.map(([id, label]) => {
       const on = sel.includes(id);
       return `<button type="button" class="tb${on ? ' on' : ''}${!on && full && OPT.dimFull ? ' dim' : ''}" data-a="pick" data-v="${id}" title="${label}" aria-label="${label}" aria-pressed="${on}">${ic(id, 48)}</button>`;
@@ -493,29 +494,28 @@ function viewOpen() {
 }
 function viewPage() {
   if (!S.split) return '';
-  if (!capsule()) return '<button type="button" class="pagebar" data-a="pageNav" aria-label="頁碼區" style="left:725px;top:975px"></button>';
-  return `<button type="button" class="pcap" id="pcap" data-a="pageCap" aria-label="頁碼 1/1，點開頁碼區" aria-expanded="${S.pageOpen}" style="left:908px;top:975px">1/1</button>` +
-    (S.pageOpen ? '<button type="button" class="pagebar" id="pagepop" data-a="pageNav" aria-label="頁碼區" style="left:634px;top:879px"></button>' : '');
+  const W = SW(), H = SH();
+  return `<button type="button" class="pagebar" data-a="pageNav" aria-label="頁碼區" style="left:${W - 275}px;top:${H - 105}px"></button>`;
 }
 function render() {
   const toastOn = $('toast') && $('toast').classList.contains('on') ? $('toast').textContent : null;
   const hintOn = $('hint') && $('hint').classList.contains('on') ? $('hint').textContent : null;
   let html = S.split ? '<img class="splitbg" src="assets/split-bg.webp" alt="">' : '<img class="bars" src="assets/bars.png" alt="">';
-  if (S.edit) html += viewPage() + '<div class="scrim" data-a="scrim"></div>' + viewBar() + viewDialog();
+  if (S.edit) html += wb(viewPage()) + '<div class="scrim" data-a="scrim"></div>' + wb(viewBar() + viewDialog());
   else {
     if (S.open && OPEN[S.open].kind === 'obj') html += '<div class="catcher" data-a="blank"></div>' + viewOpen();
     if (S.open && ['win', 'scene', 'todo'].includes(OPEN[S.open].kind)) html += viewOpen();
-    if (S.menu || S.third || S.pageOpen) html += '<div class="catcher" data-a="outside"></div>';
-    html += viewPage() + viewBar();
+    if (S.menu || S.third) html += '<div class="catcher" data-a="outside"></div>';
+    html += wb(viewPage() + viewBar());
     if (S.open && OPEN[S.open].kind === 'modal') html += '<div class="scrim" data-a="scrimTpl"></div>' + viewOpen();
-    if (S.menu) html += viewMenu();
-    if (S.third) html += viewThird();
+    if (S.menu) html += wb(viewMenu());
+    if (S.third) html += wb(viewThird());
   }
   const mid = S.split ? ' style="left:500px"' : '';
   html += `<div class="toast" id="toast" role="status"${mid}></div><div class="hint" id="hint"${mid}></div>`;
   $('stage').innerHTML = html;
-  const sig = [S.menu ? 'm' : '', S.third || '', S.edit ? 'e' : '', S.open || '', S.pageOpen ? 'p' : ''];
-  [['#menu', 0], ['#third', 1], ['#dlg', 2], ['#opened', 3], ['#pagepop', 4]].forEach(([sel, i]) => { if (sig[i] && sig[i] !== last[i]) document.querySelector(sel)?.classList.add('anim'); });
+  const sig = [S.menu ? 'm' : '', S.third || '', S.edit ? 'e' : '', S.open || ''];
+  [['#menu', 0], ['#third', 1], ['#dlg', 2], ['#opened', 3]].forEach(([sel, i]) => { if (sig[i] && sig[i] !== last[i]) document.querySelector(sel)?.classList.add('anim'); });
   last = sig;
   if (toastOn) { $('toast').textContent = toastOn; $('toast').classList.add('on'); }
   if (hintOn) { $('hint').textContent = hintOn; $('hint').classList.add('on'); }
@@ -533,7 +533,7 @@ function renderSide() {
   $('tasks').innerHTML = html;
   const b = barBox(), names = l => l.length ? l.map(id => TOOL[id].label).join('、') : '（無）';
   $('now').innerHTML = `<div><span class="k">畫面</span><b>${S.edit ? '編輯自訂工具列' + (S.over ? '＋上限提示' : '') : S.third ? '第三層選單（圖形）' : S.menu ? '更多選單' : S.open ? TOOL[S.open].label + '開啟中' : '主畫面'}</b></div>
-    <div><span class="k">版面</span>${S.split ? 'AI Quiz 分割（白板寬 1000）' + (capsule() ? '，頁碼區縮成膠囊' : '') : '全螢幕'}</div>
+    <div><span class="k">版面</span>${S.split ? 'AI Quiz 分割（白板寬 1000）' + (shifted() ? '，工具列移到選單鈕與頁碼區中間' : '') : '全螢幕'}</div>
     <div><span class="k">自訂工具</span>${names(S.custom)}</div>
     ${S.edit ? `<div><span class="k">編輯中</span>${names(S.edit.sel)}（${S.edit.sel.length}/${MAX}）</div>` : ''}
     <div><span class="k">工具列寬</span>${b.w}</div>
@@ -567,10 +567,10 @@ const sameList = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]
 const A = {
   more: () => {
     if (S.menu) { S.menu = false; S.third = null; act('再點一次「更多」，關閉選單'); }
-    else { S.menu = true; S.third = null; S.pageOpen = false; if (S.open && ['obj', 'scene'].includes(OPEN[S.open].kind)) S.open = null; act('開啟更多選單', S.custom.length ? 'menuFiltered' : null); if (S.pos) act('在新位置開啟更多選單', 'movedMenu'); }
+    else { S.menu = true; S.third = null; if (S.open && ['obj', 'scene'].includes(OPEN[S.open].kind)) S.open = null; act('開啟更多選單', S.custom.length ? 'menuFiltered' : null); if (S.pos) act('在新位置開啟更多選單', 'movedMenu'); }
     render();
   },
-  outside: () => { const was = S.menu; S.menu = false; S.third = null; if (S.pageOpen) { S.pageOpen = false; act('點外面，收起頁碼區'); render(); return; } act('點選單外面，關閉', was ? 'menuOutside' : null); render(); },
+  outside: () => { const was = S.menu; S.menu = false; S.third = null; act('點選單外面，關閉', was ? 'menuOutside' : null); render(); },
   menuTool: el => {
     const id = el.dataset.v;
     if (HAS_SUB.has(id)) { S.third = S.third === 'menu' ? null : 'menu'; act(`點「${TOOL[id].label}」，${S.third ? '展開' : '收起'}第三層選單`); render(); return; }
@@ -606,8 +606,7 @@ const A = {
     act(`儲存：自訂工具 ${sel.length} 個，工具列寬 ${barW(sel.length)}`, sel.length > before ? 'savedAdd' : sel.length < before ? 'savedRemove' : null);
     render(); toast('已儲存自訂工具列');
   },
-  pageCap: () => { S.menu = false; S.third = null; S.pageOpen = !S.pageOpen; act(S.pageOpen ? '點頁碼膠囊，完整頁碼區往上彈出' : '再點膠囊，收起頁碼區', S.pageOpen ? 'pageCapsule' : null); render(); },
-  pageNav: () => { act('點頁碼區（原型不模擬換頁）'); renderSide(); toast('原型不模擬換頁與新增頁'); },
+  pageNav: () => { act('點頁碼區（原型不模擬換頁）', S.split && S.custom.length === MAX ? 'splitFull' : null); renderSide(); toast('原型不模擬換頁與新增頁'); },
   scrim: () => { act('點壓黑的地方：沒有反應（推定）'); renderSide(); },
 };
 $('stage').addEventListener('click', e => {
@@ -620,7 +619,7 @@ let drag = null;
 $('stage').addEventListener('pointerdown', e => {
   const h = e.target.closest('#dragH'); if (!h || S.edit) return;
   if (S.menu || S.third) { S.menu = false; S.third = null; render(); }
-  const mb = $('mb'), k = $('stage').getBoundingClientRect().width / 1920, b = barBox();
+  const mb = $('mb'), k = $('stage').getBoundingClientRect().width / 1920 * (S.split ? K : 1), b = barBox();
   drag = { sx: e.clientX, sy: e.clientY, x: b.x, y: b.y, w: b.w, k, moved: false };
   mb.classList.add('dragging'); $('dragH').setPointerCapture(e.pointerId); e.preventDefault();
 });
@@ -628,7 +627,7 @@ $('stage').addEventListener('pointermove', e => {
   if (!drag) return;
   const dx = (e.clientX - drag.sx) / drag.k, dy = (e.clientY - drag.sy) / drag.k;
   if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true;
-  drag.nx = Math.max(0, Math.min(SW() - drag.w, drag.x + dx)); drag.ny = Math.max(0, Math.min(1000, drag.y + dy));
+  drag.nx = Math.max(0, Math.min(SW() - drag.w, drag.x + dx)); drag.ny = Math.max(0, Math.min(SH() - 80, drag.y + dy));
   const mb = $('mb'); mb.style.left = drag.nx + 'px'; mb.style.top = drag.ny + 'px';
 });
 const endDrag = () => {
@@ -651,7 +650,7 @@ $('relaunchBtn').addEventListener('click', () => {
   const keep = S.custom, sp = S.split; S = fresh({ custom: keep, split: sp }); act('重新進入 App：位置回預設，自訂工具保留', 'relaunch'); render(); toast('已重新進入 App');
 });
 $('mode').addEventListener('change', e => {
-  S.split = e.target.value === 'split'; S.pos = null; S.menu = false; S.third = null; S.pageOpen = false; S.open = null;
+  S.split = e.target.value === 'split'; S.pos = null; S.menu = false; S.third = null; S.open = null;
   act(`切換到${S.split ? 'AI Quiz 分割畫面' : '全螢幕'}，工具列位置回預設`); render();
 });
 $('dimFull').addEventListener('change', e => { OPT.dimFull = e.target.checked; act(`選滿時其餘項目${OPT.dimFull ? '變淡' : '不變淡'}`); render(); });
