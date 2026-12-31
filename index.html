@@ -494,7 +494,7 @@ function viewOpen() {
 function viewPage() {
   if (!S.split) return '';
   if (!capsule()) return '<button type="button" class="pagebar" data-a="pageNav" aria-label="頁碼區" style="left:725px;top:975px"></button>';
-  return `<button type="button" class="pcap" id="pcap" data-a="pageCap" aria-label="頁碼 1/1，點開頁碼區" aria-expanded="${S.pageOpen}" style="left:913px;top:975px">1/1</button>` +
+  return `<button type="button" class="pcap" id="pcap" data-a="pageCap" aria-label="頁碼 1/1，點開頁碼區" aria-expanded="${S.pageOpen}" style="left:908px;top:975px">1/1</button>` +
     (S.pageOpen ? '<button type="button" class="pagebar" id="pagepop" data-a="pageNav" aria-label="頁碼區" style="left:634px;top:879px"></button>' : '');
 }
 function render() {
