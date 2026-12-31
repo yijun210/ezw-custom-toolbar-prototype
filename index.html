@@ -374,6 +374,7 @@ const RULES = [
     ['done', '白板半邊 UI 縮成 85%', '工具列、兩側按鈕、頁碼區、更多選單、第三層、編輯對話框全部等比縮成 85%，間距一起縮；右邊 AI Quiz 不動。2026-12-31 定案。'],
     ['done', '工具列在白板半邊置中', '白板半邊寬 1000，工具列在這 1000 裡置中；拖曳不能超出白板半邊。2026-12-31 定案。'],
     ['done', '工具列不做滑動', '自訂工具全部顯示，不做橫向滑動。2026-12-31 定案。'],
+    ['done', '遮罩只蓋白板半邊', '分割畫面開啟編輯對話框或工具視窗時，遮罩只蓋左邊白板，右邊 AI Quiz 不遮。2026-12-31 定案。'],
     ['done', '頁碼區維持完整', '分割畫面不縮膠囊、不彈出，頁碼區一律完整顯示。2026-12-31 定案。'],
     ['done', '放不下時工具列移到中間', '工具列置中會碰到頁碼區時（3 個以上自訂工具、編輯中），改放在選單鈕與頁碼區中間，兩邊距離相等；2 個以內維持置中。2026-12-31 定案。'],
     ['done', '進出分割畫面位置回預設', '跟轉向同一條規則。2026-12-31 定案。'],
@@ -501,13 +502,13 @@ function render() {
   const toastOn = $('toast') && $('toast').classList.contains('on') ? $('toast').textContent : null;
   const hintOn = $('hint') && $('hint').classList.contains('on') ? $('hint').textContent : null;
   let html = S.split ? '<img class="splitbg" src="assets/split-bg.webp" alt="">' : '<img class="bars" src="assets/bars.png" alt="">';
-  if (S.edit) html += wb(viewPage()) + '<div class="scrim" data-a="scrim"></div>' + wb(viewBar() + viewDialog());
+  if (S.edit) html += wb(viewPage()) + `<div class="scrim" data-a="scrim"${S.split ? ' style="right:920px"' : ''}></div>` + wb(viewBar() + viewDialog());
   else {
     if (S.open && OPEN[S.open].kind === 'obj') html += '<div class="catcher" data-a="blank"></div>' + viewOpen();
     if (S.open && ['win', 'scene', 'todo'].includes(OPEN[S.open].kind)) html += viewOpen();
     if (S.menu || S.third) html += '<div class="catcher" data-a="outside"></div>';
     html += wb(viewPage() + viewBar());
-    if (S.open && OPEN[S.open].kind === 'modal') html += '<div class="scrim" data-a="scrimTpl"></div>' + viewOpen();
+    if (S.open && OPEN[S.open].kind === 'modal') html += `<div class="scrim" data-a="scrimTpl"${S.split ? ' style="right:920px"' : ''}></div>` + viewOpen();
     if (S.menu) html += wb(viewMenu());
     if (S.third) html += wb(viewThird());
   }
